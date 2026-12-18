@@ -1,7 +1,7 @@
 # 🐟 Fish Disease Classification using Deep Learning
 
 <p align="center">
-  <img src="https://img.shields.io/badge/IEEE-Accepted%20(ICCIT%202026)-blue" />
+  <img src="https://img.shields.io/badge/IEEE-Published%20(ICCIT%202025)-blue" />
   <img src="https://img.shields.io/badge/Python-3.10+-yellow" />
   <img src="https://img.shields.io/badge/Machine%20Learning-TFLite-green" />
   <img src="https://img.shields.io/badge/Deployment-Render-purple" />
@@ -27,20 +27,16 @@ The system is optimized for **low-memory cloud deployment** using **TFLite infer
 ## 🏆 Research Publication
 
 * **Title:** *Revolutionizing Aquatic Epidemiology: A Scalable Deep Learning Framework for Disease Detection and Enhancing Environmental Resilience*
-* **Conference:** ICCIT 2026 (IEEE)
-* **Status:** ✅ Accepted & Presented (Publication coming soon)
-
-### 🔎 Indexing
-
-* [IEEE Xplore](https://ieeexplore.ieee.org/)
-* [Scopus](https://www.scopus.com/)
-* [Google Scholar](https://scholar.google.com/)
+* **Conference:** 2025 28th International Conference on Computer and Information Technology (ICCIT), IEEE
+* **Status:** ✅ Published in IEEE Xplore
+* **DOI:** [10.1109/ICCIT68739.2025.11491711](https://doi.org/10.1109/ICCIT68739.2025.11491711)
+* **Paper:** [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11491711)
 
 ---
 
 ## 🌐 Live Demo
 
-🚀 [https://fish-disease-classification.onrender.com](https://fish-disease-classification.onrender.com)
+🚀 [https://fish-disease.onrender.com](https://fish-disease.onrender.com)
 
 ---
 
@@ -123,7 +119,7 @@ templates/
 
 ```bash
 git clone https://github.com/mahfujr403/Aquatic-Epidemiology---Fish-Disease-Classification.git
-cd project
+cd Aquatic-Epidemiology---Fish-Disease-Classification
 pip install -r requirements.txt
 python app.py
 ```
