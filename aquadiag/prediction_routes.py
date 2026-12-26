@@ -34,6 +34,16 @@ def _feedback_redirect_target():
     return url_for('pred.predict_get')
 
 
+def _open_photo(file_bytes):
+    """Return the photo, or None if it has too many pixels. The pixels are not read yet."""
+    try:
+        photo = Image.open(BytesIO(file_bytes))
+    except Image.DecompressionBombError:
+        return None
+    limit = current_app.config['MAX_PHOTO_MEGAPIXELS'] * 1_000_000
+    return photo if photo.width * photo.height <= limit else None
+
+
 @pred_bp.route('/predict', methods=['GET'])
 @login_required
 def predict_get():
@@ -60,7 +70,15 @@ def predict_disease():
         file_bytes = image.read()
 
         # prepare image array for model prediction (in-memory)
-        pil_img = Image.open(BytesIO(file_bytes)).convert('RGB')
+        pil_img = _open_photo(file_bytes)
+        if pil_img is None:
+            return render_template(
+                'prediction.html',
+                error=f"This photo has more than {current_app.config['MAX_PHOTO_MEGAPIXELS']} megapixels. "
+                      "Please choose a smaller one.",
+                class_names=current_app.config.get('CLASS_NAMES', []),
+            ), 413
+        pil_img = pil_img.convert('RGB')
         pil_img = pil_img.resize((224, 224))
         img_array = np.array(pil_img, dtype=np.float32)
         img_array = np.expand_dims(img_array, axis=0)

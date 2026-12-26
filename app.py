@@ -76,6 +76,7 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 # Flask refuses a larger request before it reads the photo into memory.
 MAX_PHOTO_MB = 10
 app.config["MAX_PHOTO_MB"] = MAX_PHOTO_MB
+app.config["MAX_PHOTO_MEGAPIXELS"] = 25  # A small file can hold a huge picture. This one needs about 200 MB.
 app.config["MAX_CONTENT_LENGTH"] = MAX_PHOTO_MB * 1024 * 1024 + 100_000  # Room for the rest of the form.
 
 # ----------------------------
