@@ -56,6 +56,7 @@ from aquadiag import models
 from aquadiag.auth_routes import auth_bp
 from aquadiag.prediction_routes import pred_bp
 from aquadiag.admin_routes import admin_bp
+from aquadiag.demo_admin import hide_visitor_details, is_demo_admin, visible_logs
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(pred_bp)
@@ -263,14 +264,17 @@ def analytics_logs():
 
     try:
         logs = (
-            models.RequestLog.query
+            visible_logs()
             .order_by(models.RequestLog.timestamp.desc())
             .limit(500)
             .all()
         )
+        rows = [r.to_dict() for r in logs]
+        if is_demo_admin():
+            rows = [hide_visitor_details(row) for row in rows]
         return jsonify(
-            count=len(logs),
-            logs=[r.to_dict() for r in logs],
+            count=len(rows),
+            logs=rows,
         ), 200
     except Exception as exc:
         return jsonify(error=str(exc)), 500
@@ -294,20 +298,20 @@ def analytics_summary():
     now = datetime.now(timezone.utc)
 
     try:
-        total_all  = models.RequestLog.query.count()
-        total_24h  = models.RequestLog.query.filter(
+        total_all  = visible_logs().count()
+        total_24h  = visible_logs().filter(
             models.RequestLog.timestamp >= now - timedelta(hours=24)
         ).count()
-        total_7d   = models.RequestLog.query.filter(
+        total_7d   = visible_logs().filter(
             models.RequestLog.timestamp >= now - timedelta(days=7)
         ).count()
 
-        avg_rt = db.session.query(
+        avg_rt = visible_logs().with_entities(
             func.avg(models.RequestLog.response_time_ms)
         ).scalar() or 0
 
         top_paths = (
-            db.session.query(
+            visible_logs().with_entities(
                 models.RequestLog.path,
                 func.count(models.RequestLog.id).label("hits"),
             )
@@ -317,8 +321,8 @@ def analytics_summary():
             .all()
         )
 
-        top_ips = (
-            db.session.query(
+        top_ips = [] if is_demo_admin() else (
+            visible_logs().with_entities(
                 models.RequestLog.ip_address,
                 func.count(models.RequestLog.id).label("hits"),
             )
@@ -329,7 +333,7 @@ def analytics_summary():
         )
 
         status_breakdown = (
-            db.session.query(
+            visible_logs().with_entities(
                 models.RequestLog.status_code,
                 func.count(models.RequestLog.id).label("count"),
             )

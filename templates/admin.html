@@ -102,6 +102,12 @@
     </div>
   </div>
 
+  {% if view_only %}
+  <div class="flash-banner success" role="note">
+    View-only demo. You see the shared demo accounts and sample data, not registered users. Approve and Reject are shown but switched off.
+  </div>
+  {% endif %}
+
   <!-- Stats strip -->
   <div class="stats-strip">
       <div class="stat-card s-other">
@@ -336,6 +342,10 @@
         <div class="fb-actions">
           {% if not fb.handled %}
             <span class="fb-actions-label">Action</span>
+            {% if view_only %}
+            <button type="button" class="btn-approve" disabled title="Switched off in the demo">Approve</button>
+            <button type="button" class="btn-reject" disabled title="Switched off in the demo">Reject</button>
+            {% else %}
             <form method="post" action="{{ url_for('admin.approve_feedback', feedback_id=fb.id) }}" style="display:inline">
               <input type="hidden" name="split"    value="train" />
               <input type="hidden" name="status"   value="{{ status }}" />
@@ -357,6 +367,7 @@
                 Reject
               </button>
             </form>
+            {% endif %}
           {% else %}
             <span class="btn-handled">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">

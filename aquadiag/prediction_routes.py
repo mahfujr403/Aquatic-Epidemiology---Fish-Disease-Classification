@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from aquadiag.model_loader import get_model
 from . import db
 from . import models
+from .demo_admin import is_demo_admin
 import os
 import uuid
 import math
@@ -245,7 +246,8 @@ def submit_feedback():
     note = request.form.get('note', '').strip()
 
     pred = models.Prediction.query.get_or_404(prediction_id)
-    if pred.user_id != current_user.id and current_user.role != 'admin':
+    may_correct_others = current_user.role == 'admin' and not is_demo_admin()
+    if pred.user_id != current_user.id and not may_correct_others:
         flash('You are not allowed to submit feedback for this prediction.', 'error')
         return redirect(target)
 

@@ -144,6 +144,15 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 "Live" means that `RENDER=true` (set by Render) or `APP_ENV=production`. On your own computer you can leave it empty. The app then uses a random key, and logins end at each restart.
 
+## 🗄️ Database and demo admin
+
+```bash
+python create_db.py                        # create the tables
+python -m scripts.seed_sample_feedback     # optional: labelled samples for the demo admin
+```
+
+The demo admin on the login page is view-only and sees demo and sample accounts only. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to a different address for the real admin.
+
 ## 🧪 Tests
 
 ```bash
