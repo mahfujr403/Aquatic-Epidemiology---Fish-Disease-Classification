@@ -73,6 +73,11 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
+# Flask refuses a larger request before it reads the photo into memory.
+MAX_PHOTO_MB = 10
+app.config["MAX_PHOTO_MB"] = MAX_PHOTO_MB
+app.config["MAX_CONTENT_LENGTH"] = MAX_PHOTO_MB * 1024 * 1024 + 100_000  # Room for the rest of the form.
+
 # ----------------------------
 # Hugging Face Model Config
 # ----------------------------
@@ -194,6 +199,12 @@ def load_user(session_id):
 @app.errorhandler(CSRFError)
 def form_refused(_error):
     return "This form is too old or did not come from this site. Go back, reload the page and try again.", 400
+
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    return (f"This upload is too large. A photo can have {MAX_PHOTO_MB} MB at most. "
+            "Go back and choose a smaller one."), 413
 
 
 def admin_required(fn):
