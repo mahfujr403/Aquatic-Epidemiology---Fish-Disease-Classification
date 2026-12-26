@@ -74,6 +74,9 @@
       <div class="hist-eyebrow"><span class="dot"></span> Diagnosis Log</div>
       <h1 class="hist-title">Your <em>History</em></h1>
       <p class="hist-subtitle">All previous diagnoses — click any card to expand details and submit feedback.</p>
+      {% if shared_account %}
+      <p class="hist-subtitle">This is a shared demo account. You see only the photos of your own visit.</p>
+      {% endif %}
     </div>
 
     {% if items %}
@@ -380,7 +383,7 @@
       <div class="empty-state">
         <div class="empty-icon">🔬</div>
         <h2 class="empty-title">No diagnoses yet</h2>
-        <p class="empty-sub">Upload your first fish photo and the AI model will classify it instantly.</p>
+        <p class="empty-sub">Upload your first fish photo and the model will classify it.</p>
         <a class="btn-primary" href="{{ url_for('pred.predict_get') }}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M12 5v14M5 12l7 7 7-7"/>

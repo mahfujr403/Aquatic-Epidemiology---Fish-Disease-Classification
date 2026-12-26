@@ -24,6 +24,7 @@ def test_environment(**extra):
         PYTHONDONTWRITEBYTECODE="1",
         DATABASE_URL="sqlite:///" + os.path.join(_FOLDER.name, "app.db"),
         HF_MODEL_FILE=model,  # The file exists, so nothing is downloaded.
+        REQUEST_LOG="0",  # It writes in the background, while the tests reset the tables.
         ADMIN_EMAIL="owner@example.com",
         ADMIN_PASSWORD="a-password-used-only-in-tests",
     )
