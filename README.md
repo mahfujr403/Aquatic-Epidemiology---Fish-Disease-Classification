@@ -136,6 +136,20 @@ HF_MODEL_FILE=
 CLOUDINARY_*
 ```
 
+`SECRET_KEY` signs login sessions. The live app does not start unless it is a private value of at least 32 characters. Create one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+"Live" means that `RENDER=true` (set by Render) or `APP_ENV=production`. On your own computer you can leave it empty. The app then uses a random key, and logins end at each restart.
+
+## 🧪 Tests
+
+```bash
+python -m unittest discover -t . -s tests
+```
+
 ---
 
 ## 📸 UI Screenshots
