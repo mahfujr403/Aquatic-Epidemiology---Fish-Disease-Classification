@@ -140,7 +140,7 @@ def login():
     )
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 def logout():
     from flask_login import logout_user
     logout_user()

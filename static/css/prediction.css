@@ -103,6 +103,13 @@ body::before {
        NAVBAR — mobile first
     ═══════════════════════════════════════════ */
 
+.logout-button {
+  background: none;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .nav-link {
   display: flex;
   align-items: center;

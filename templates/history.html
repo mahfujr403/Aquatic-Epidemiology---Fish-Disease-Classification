@@ -44,12 +44,7 @@
                 </svg>
                 History
             </a>
-            <a class="nav-link" href="{{ url_for('auth.logout') }}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-                </svg>
-                Logout
-            </a>
+            {% with logout_class="nav-link", logout_icon=13 %}{% include "logout_button.html" %}{% endwith %}
 
         </div>
     </nav>
@@ -284,6 +279,7 @@
                     Submit Feedback for this Prediction
                   </div>
                   <form method="post" action="{{ url_for('pred.submit_feedback') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="prediction_id" value="{{ it.id }}" />
                     <input type="hidden" name="next" value="{{ url_for('pred.history') }}" />
                     <div class="fb-field">

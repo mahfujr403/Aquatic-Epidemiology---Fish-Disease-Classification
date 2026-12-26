@@ -22,7 +22,7 @@
         {% if current_user.role == 'admin' %}
           <a href="{{ url_for('admin.admin_panel') }}">Admin</a>
         {% endif %}
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
+        {% with logout_class="", logout_icon=0 %}{% include "logout_button.html" %}{% endwith %}
       {% else %}
         <a href="{{ url_for('auth.login') }}">Login</a>
         <a href="{{ url_for('auth.register') }}">Register</a>

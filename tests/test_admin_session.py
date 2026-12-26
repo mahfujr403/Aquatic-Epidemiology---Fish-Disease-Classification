@@ -4,6 +4,7 @@ import os
 import unittest
 
 from tests.app_environment import test_environment
+from tests.forms import send_form
 
 os.environ.clear()
 os.environ.update(test_environment())
@@ -36,7 +37,7 @@ class AdminSessionTests(unittest.TestCase):
             admin.set_password("not-used")
             db.session.add(admin)
             db.session.commit()
-            self.admin_id = str(admin.id)
+            self.admin_id = admin.get_id()
         self.client = app.test_client()
 
     def assert_admin_page(self, opens):
@@ -44,7 +45,7 @@ class AdminSessionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200 if opens else 302)
 
     def log_in(self, page, email, password):
-        self.client.post(page, data={"email": email, "password": password})
+        send_form(self.client, page, {"email": email, "password": password})
 
     # Forged sessions
 

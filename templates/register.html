@@ -88,6 +88,7 @@
           <p class="card-subtitle">Free! No credit card needed.</p>
 
           <form class="auth-form" method="post" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Username -->
             <div class="field-group">
               <label class="field-label" for="username">Username</label>

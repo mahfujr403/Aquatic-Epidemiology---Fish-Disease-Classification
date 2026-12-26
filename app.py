@@ -5,7 +5,7 @@ from functools import wraps
 from datetime import datetime, timezone
 
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
-from flask_cors import CORS
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -23,9 +23,12 @@ from aquadiag.secret_key import load_secret_key
 # Flask setup
 # ----------------------------
 app = Flask(__name__, template_folder="templates", static_folder="static")
-CORS(app)
-
 app.config["SECRET_KEY"] = load_secret_key(os.environ)
+
+# Another website must not be able to send a form for a signed-in visitor.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["WTF_CSRF_TIME_LIMIT"] = None  # A page may stay open as long as the session.
+CSRFProtect(app)
 
 # ----------------------------
 # DB config
@@ -179,12 +182,18 @@ app.config["CLOUDINARY_FOLDER"]     = os.getenv("CLOUDINARY_FOLDER", "aquadiag/u
 # Login manager
 # ----------------------------
 @login_manager.user_loader
-def load_user(user_id):
+def load_user(session_id):
     try:
-        uid = int(user_id)
-        return models.User.query.get(uid)
+        user = models.User.query.get(int(session_id.split(":")[0]))
     except Exception:
         return None
+    # A session from before a password change no longer counts.
+    return user if user and user.get_id() == session_id else None
+
+
+@app.errorhandler(CSRFError)
+def form_refused(_error):
+    return "This form is too old or did not come from this site. Go back, reload the page and try again.", 400
 
 
 def admin_required(fn):
