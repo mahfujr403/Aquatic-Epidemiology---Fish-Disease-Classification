@@ -1,9 +1,12 @@
 import os
+from threading import Lock
+
 import numpy as np
 from huggingface_hub import hf_hub_download
 
 # Global model variable (lazy loading)
 model = None
+_loading = Lock()
 
 # Hugging Face config
 HF_MODEL_ID = os.getenv(
@@ -59,6 +62,7 @@ def load_tflite_model(path):
 
             self.input_details = self.interpreter.get_input_details()
             self.output_details = self.interpreter.get_output_details()
+            self._in_use = Lock()
 
         # Provide a convenience predict() that runs inference on the
         # TFLite interpreter. This implementation DOES NOT perform any
@@ -84,12 +88,12 @@ def load_tflite_model(path):
                 else:
                     x_in = x.astype(input_dtype)
 
-            # set input tensor and invoke
-            self.interpreter.set_tensor(self.input_details[0]['index'], x_in)
-            self.interpreter.invoke()
-
-            output = self.interpreter.get_tensor(self.output_details[0]['index'])
-            return output
+            # The interpreter holds one photo at a time. Without the lock, a
+            # visitor could get the result of someone else's photo.
+            with self._in_use:
+                self.interpreter.set_tensor(self.input_details[0]['index'], x_in)
+                self.interpreter.invoke()
+                return self.interpreter.get_tensor(self.output_details[0]['index'])
 
     return TFLiteModel(path)
 
@@ -100,9 +104,10 @@ def load_tflite_model(path):
 def get_model():
     global model
 
-    if model is None:
-        print("[INFO] Lazy loading TFLite model...")
-        model_path = download_model()
-        model = load_tflite_model(model_path)
+    with _loading:  # Two first visitors must not load it twice.
+        if model is None:
+            print("[INFO] Lazy loading TFLite model...")
+            model_path = download_model()
+            model = load_tflite_model(model_path)
 
     return model
