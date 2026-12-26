@@ -8,19 +8,19 @@
   <img src="https://img.shields.io/badge/Framework-Flask-black" />
 </p>
 
-> A production-ready, research-driven AI system for automated fish disease detection, optimized for low-resource environments.
+> A Flask web application that sorts fish photos into seven classes with TensorFlow Lite. A demo, not a tool for real diagnosis.
 
 ---
 
 ## 📌 Overview
 
-This project presents an end-to-end **Deep Learning-based Fish Disease Classification System** designed for real-world aquaculture applications.
+You upload a photo of a fish. The app answers with one of seven classes: six disease groups or healthy.
 
 * Upload fish images (10 MB and 25 megapixels at most)
-* Get instant disease predictions
+* Get a prediction with class probabilities
 * Track history and feedback
 
-The system is optimized for **low-memory cloud deployment** using **TFLite inference**.
+The model runs with **TensorFlow Lite**, because the demo server has little memory.
 
 ---
 
@@ -31,6 +31,17 @@ The system is optimized for **low-memory cloud deployment** using **TFLite infer
 * **Status:** ✅ Published in IEEE Xplore
 * **DOI:** [10.1109/ICCIT68739.2025.11491711](https://doi.org/10.1109/ICCIT68739.2025.11491711)
 * **Paper:** [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11491711)
+* **My part:** I am second author of the paper. I built and deployed this web application.
+
+The app runs a model of the same type as in the paper (ResNet50 + EfficientNetV2 feature fusion). The paper does not evaluate this web application, so no accuracy figure is given here.
+
+---
+
+## ⚠️ Limitations
+
+* The app is a demo. It has not been tested on fish farms.
+* A result below 75% confidence is shown as "Unknown". A photo of something else can still get a class.
+* Training code and a full evaluation are not in this repository yet.
 
 ---
 
@@ -174,7 +185,7 @@ python -m unittest discover -t . -s tests
 | ---------------------------------- | ----------------------------------- |
 | ![](./assets/screenshoots/feedback.png) | ![](./assets/screenshoots/history.png) |  
 
-| Admin Pannel                         |
+| Admin Panel                         |
 | ---------------------------------- | 
 | ![](./assets/screenshoots/admin.png) | 
 
@@ -197,7 +208,7 @@ python -m unittest discover -t . -s tests
 
 ## 📢 Note for Recruiters
 
-* End-to-end ML system
-* IEEE accepted research
-* Real deployment
-* Resource-efficient design
+* Web application with accounts, prediction history and a feedback page
+* Related paper published at IEEE ICCIT 2025
+* Deployed as a public demo on Render
+* TensorFlow Lite model for a server with little memory
