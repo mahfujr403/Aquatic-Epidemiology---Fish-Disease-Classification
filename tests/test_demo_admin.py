@@ -67,6 +67,7 @@ class DemoAdminCase(unittest.TestCase):
             self.demo_feedback = add_feedback(recruiter, demo_prediction, DEMO_NOTE).id
             self.real_image = real_prediction.image_path
             self.real_id, self.recruiter_id = real.id, recruiter.id
+            demo_photo = demo_prediction.id
             add_log(real, "203.0.113.x")
             add_log(None, "198.51.100.x")
             add_log(recruiter, "192.0.2.x")
@@ -74,6 +75,8 @@ class DemoAdminCase(unittest.TestCase):
         self.demo = app.test_client()
         send_form(self.demo, "/admin/login", {
             "email": auth_routes.ADMIN_DEMO_EMAIL, "password": auth_routes.ADMIN_DEMO_KEY})
+        with self.demo.session_transaction() as visit:  # As if this visitor had uploaded it.
+            visit["demo_photos"] = [demo_photo]
         self.owner = app.test_client()
         send_form(self.owner, "/admin/login", {
             "email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})

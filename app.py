@@ -17,6 +17,7 @@ import numpy as np
 
 from huggingface_hub import hf_hub_download
 
+from aquadiag.request_log import init_request_log
 from aquadiag.secret_key import load_secret_key
 
 # ----------------------------
@@ -28,6 +29,9 @@ app.config["SECRET_KEY"] = load_secret_key(os.environ)
 # Another website must not be able to send a form for a signed-in visitor.
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["WTF_CSRF_TIME_LIMIT"] = None  # A page may stay open as long as the session.
+
+app.config["REQUEST_LOG"] = os.getenv("REQUEST_LOG", "1") != "0"
+init_request_log(app)  # Before the form check, so that refused forms are logged too.
 CSRFProtect(app)
 
 # ----------------------------

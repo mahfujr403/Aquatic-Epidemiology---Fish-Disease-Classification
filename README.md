@@ -134,6 +134,7 @@ DATABASE_URL=
 HF_MODEL_ID=
 HF_MODEL_FILE=
 CLOUDINARY_*
+REQUEST_LOG=
 ```
 
 `SECRET_KEY` signs login sessions. The live app does not start unless it is a private value of at least 32 characters. Create one with:
@@ -144,6 +145,8 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 "Live" means that `RENDER=true` (set by Render) or `APP_ENV=production`. On your own computer you can leave it empty. The app then uses a random key, and logins end at each restart.
 
+The app saves one row for each page visit, with a shortened IP address. `REQUEST_LOG=0` switches this off.
+
 ## 🗄️ Database and demo admin
 
 ```bash
@@ -151,7 +154,7 @@ python create_db.py                        # create the tables
 python -m scripts.seed_sample_feedback     # optional: labelled samples for the demo admin
 ```
 
-The demo admin on the login page is view-only and sees demo and sample accounts only. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to a different address for the real admin.
+The demo logins on the login pages are shared. Each visitor sees only the photos of their own visit. The demo admin is view-only and sees the samples and the feedback of its own visit. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to a different address for the real admin.
 
 ## 🧪 Tests
 

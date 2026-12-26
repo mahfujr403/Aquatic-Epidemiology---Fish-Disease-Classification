@@ -66,14 +66,14 @@
 
         <div class="hero-eyebrow">
             <span class="dot"></span>
-            AI-Powered Fish Health Diagnostics
+            AI Screening of Fish Photos
         </div>
 
-        <h1>Detect Fish Diseases<br /><em>Instantly & Accurately</em></h1>
+        <h1>Detect Fish Diseases<br /><em>From a Photo</em></h1>
 
         <p class="hero-sub">
-            Upload a photo of your fish — our deep learning model identifies diseases in seconds,
-            helping farmers and aquaculture professionals act before losses occur.
+            Upload a photo of your fish. A deep learning model compares it with six diseases and healthy
+            fish. The result is for screening only and does not replace a specialist or a laboratory test.
         </p>
 
         <div class="hero-cta">
@@ -94,19 +94,15 @@
         <div class="hero-stats">
             <div class="stat-item">
                 <div class="stat-number">7</div>
-                <div class="stat-label">Disease Classes</div>
+                <div class="stat-label">Classes: 6 Diseases + Healthy</div>
             </div>
             <div class="stat-item">
-                <div class="stat-number">Fusion</div>
-                <div class="stat-label">Model Architectures</div>
+                <div class="stat-number">2</div>
+                <div class="stat-label">CNN Backbones, Fused</div>
             </div>
             <div class="stat-item">
                 <div class="stat-number">224px</div>
                 <div class="stat-label">Input Resolution</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-number">&lt;5s</div>
-                <div class="stat-label">Prediction Time</div>
             </div>
         </div>
     </section>
@@ -118,21 +114,20 @@
                 <p class="section-label reveal">About the Project</p>
                 <h2 class="section-title reveal reveal-delay-1">Smart Diagnostics for <em>Aquaculture</em></h2>
                 <p class="section-body reveal reveal-delay-2">
-                    AquaDiag uses an advanced deep learning pipeline with feature fusion and a custom classification
-                    head, where multiple models extract complementary features that are combined before final prediction
-                    for higher accuracy. Designed for fish farmers, aquaculture researchers, and veterinary
-                    professionals, it delivers fast and reliable diagnosis without expensive lab testing.
+                    AquaDiag is a research project. Two neural networks, ResNet50 and EfficientNetV2, extract
+                    features from the same photo. The features are joined, and a custom classification head chooses
+                    one of seven classes.
 
                 </p>
                 <p class="section-body reveal reveal-delay-3" style="margin-top: 16px;">
-                    Users can upload images, receive instant diagnoses, and submit feedback to continuously
-                    improve model accuracy — creating a self-improving diagnostic ecosystem.
+                    Users can upload photos, see a confidence score for each class, and report wrong results. An
+                    admin reviews these reports. The model does not learn from them by itself.
                 </p>
             </div>
 
             <div class="about-visual reveal reveal-delay-2">
                 <span class="fish-icon">🐟</span>
-                <p>"From a single photograph to a confident diagnosis in less than two seconds."</p>
+                <p>One photo, seven classes, and a confidence score for each of them.</p>
                 <div class="model-badge">Custom Classification Head</div>
                 <div class="model-badge">Ensemble & Feature Fusion</div>
             </div>
@@ -145,7 +140,7 @@
     <section id="diseases" class="diseases-section">
         <div class="diseases-header">
             <p class="section-label reveal">Disease Detection</p>
-            <h2 class="section-title reveal reveal-delay-1">7 Conditions <em>Identified</em></h2>
+            <h2 class="section-title reveal reveal-delay-1">7 Classes <em>Identified</em></h2>
             <p class="section-body reveal reveal-delay-2">
                 Our model is trained to recognize the most common and economically significant fish diseases,
                 including healthy baseline classification.
@@ -206,8 +201,7 @@
                 <span class="disease-icon">✅</span>
                 <span class="disease-type type-healthy">Healthy</span>
                 <div class="disease-name">Healthy Fish</div>
-                <p class="disease-desc">Baseline classification for normal, disease-free fish — confirming good health
-                    and helping track improvement post-treatment.</p>
+                <p class="disease-desc">For photos that show none of the six diseases. It is no proof that the fish is healthy.</p>
             </div>
 
         </div>
@@ -218,7 +212,7 @@
         <div class="how-header">
             <p class="section-label reveal">Process</p>
             <h2 class="section-title reveal reveal-delay-1">Three Steps to <em>Diagnosis</em></h2>
-            <p class="section-body reveal reveal-delay-2">No lab equipment needed — just your smartphone and a clear
+            <p class="section-body reveal reveal-delay-2">All you need is your smartphone and a clear
                 photo of the fish.</p>
         </div>
 
@@ -232,14 +226,14 @@
             <div class="step reveal reveal-delay-2">
                 <div class="step-num">2</div>
                 <div class="step-title">AI Analysis</div>
-                <p class="step-desc">Our ensemble model processes the image and returns a prediction with a confidence
-                    percentage in under 5 seconds.</p>
+                <p class="step-desc">The model processes the photo and returns a class with a confidence percentage. The first photo
+                    after a quiet period takes longer, because the server has to start.</p>
             </div>
             <div class="step reveal reveal-delay-3">
                 <div class="step-num">3</div>
                 <div class="step-title">Review & Act</div>
-                <p class="step-desc">See the disease name and confidence score. View your history, submit feedback, and
-                    improve the model over time.</p>
+                <p class="step-desc">See the class and the confidence score, view your history, and report a wrong result. Ask a
+                    specialist before you treat the fish.</p>
             </div>
         </div>
     </section>
@@ -251,7 +245,7 @@
     <section id="features" class="features-section">
         <div style="text-align:center; max-width:580px; margin:0 auto 0;">
             <p class="section-label reveal">Platform Features</p>
-            <h2 class="section-title reveal reveal-delay-1">Built for <em>Real-World</em> Use</h2>
+            <h2 class="section-title reveal reveal-delay-1">What You <em>Can Do</em></h2>
         </div>
 
         <div class="features-grid">
@@ -261,24 +255,22 @@
                 <div class="feature-icon" style="background: rgba(79,195,247,.1);">🔀</div>
                 <div class="feature-title">Feature Fusion Architecture</div>
                 <p class="feature-desc">
-                    Multiple custom finetuned CNN models run in parallel, with their feature maps <strong
-                        style="color:var(--sky)">concatenated before the final classifier</strong> to combine spatial
-                    and channel features, improving accuracy beyond single models.
+                    ResNet50 and EfficientNetV2 look at the same photo. Their features are <strong
+                        style="color:var(--sky)">concatenated before the final classifier</strong>, which then uses both.
                 </p>
             </div>
 
             <div class="feature-card reveal reveal-delay-1">
                 <div class="feature-icon">🤖</div>
                 <div class="feature-title">Ensemble Deep Learning</div>
-                <p class="feature-desc">Powered by multiple custom CNN models and fused feature maps — combining the
-                    strengths of two state-of-the-art architectures for higher accuracy.</p>
+                <p class="feature-desc">Two CNN backbones and one custom classification head, converted to TensorFlow Lite so that they
+                    run on a small server.</p>
             </div>
 
             <div class="feature-card reveal reveal-delay-2">
                 <div class="feature-icon">📊</div>
                 <div class="feature-title">Confidence Scoring</div>
-                <p class="feature-desc">Every prediction includes a percentage confidence score so you can gauge
-                    reliability and make informed decisions.</p>
+                <p class="feature-desc">Every prediction includes a percentage confidence score so you can see how sure the model is. A high score can still be wrong.</p>
             </div>
 
             <div class="feature-card reveal reveal-delay-3">
@@ -291,8 +283,7 @@
             <div class="feature-card reveal reveal-delay-4">
                 <div class="feature-icon">💬</div>
                 <div class="feature-title">User Feedback System</div>
-                <p class="feature-desc">Spot a wrong prediction? Submit a correction. Feedback is reviewed by admins and
-                    used to improve future model training.</p>
+                <p class="feature-desc">Spot a wrong prediction? Submit a correction. An admin reviews it, and approved corrections are saved for future training.</p>
             </div>
 
             <div class="feature-card reveal reveal-delay-5">
@@ -310,8 +301,7 @@
     <section class="cta-section">
         <div class="cta-inner reveal">
             <h2>Ready to Diagnose Your Fish?</h2>
-            <p>Create a free account in seconds. No credit card required.<br />Start protecting your aquaculture
-                investment today.</p>
+            <p>Create a free account. No credit card required.</p>
             <div class="cta-buttons">
                 <a href="{{ url_for('auth.register') }}" class="btn-primary">
                     Create Free Account

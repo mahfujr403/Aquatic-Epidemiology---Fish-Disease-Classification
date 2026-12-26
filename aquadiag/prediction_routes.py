@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from aquadiag.model_loader import get_model
 from . import db
 from . import models
-from .demo_admin import is_demo_admin
+from .demo_admin import is_demo_admin, is_shared_account, own_predictions, remember_photo
 import os
 import uuid
 import math
@@ -206,6 +206,8 @@ def predict_disease():
 
         db.session.bulk_save_objects(score_rows)
         db.session.commit()
+        if is_shared_account():
+            remember_photo(pred_row.id)
 
         return render_template(
             'prediction.html',
@@ -232,7 +234,7 @@ def history():
     page = request.args.get('page', 1, type=int) or 1
     per_page = 10
 
-    base_q = models.Prediction.query.filter_by(user_id=current_user.id)
+    base_q = own_predictions()
     q = base_q.order_by(models.Prediction.created_at.desc())
 
     total = q.count()
@@ -250,16 +252,12 @@ def history():
         'has_next': page < total_pages,
     }
 
-    per_class = db.session.query(models.Prediction.predicted_class, func.count()).filter(
-        models.Prediction.user_id == current_user.id).group_by(models.Prediction.predicted_class)
+    per_class = base_q.with_entities(
+        models.Prediction.predicted_class, func.count()).group_by(models.Prediction.predicted_class)
     counts = {'healthy': 0, 'disease': 0, 'unknown': 0}
     for name, number in per_class:
         counts[result_kind(name)] += number
-    avg_conf_raw = (
-        db.session.query(func.avg(models.Prediction.confidence))
-        .filter(models.Prediction.user_id == current_user.id)
-        .scalar()
-    ) or 0.0
+    avg_conf_raw = base_q.with_entities(func.avg(models.Prediction.confidence)).scalar() or 0.0
 
     history_stats = {
         'total': total,
@@ -268,7 +266,7 @@ def history():
     }
 
     return render_template('history.html', items=items, pagination=pagination, history_stats=history_stats,
-                           result_kind=result_kind)
+                           result_kind=result_kind, shared_account=is_shared_account())
 
 
 @pred_bp.route('/feedback', methods=['POST'])
@@ -282,7 +280,8 @@ def submit_feedback():
 
     pred = models.Prediction.query.get_or_404(prediction_id)
     may_correct_others = current_user.role == 'admin' and not is_demo_admin()
-    if pred.user_id != current_user.id and not may_correct_others:
+    is_own = own_predictions().filter_by(id=pred.id).first() is not None
+    if not is_own and not may_correct_others:
         flash('You are not allowed to submit feedback for this prediction.', 'error')
         return redirect(target)
 

@@ -101,9 +101,8 @@ class RequestLog(db.Model):
     """
     Stores visitor activity for analytics / security auditing.
 
-    Populated by the background worker in activity_logger.py.
-    IP addresses are masked by default (last octet replaced with 'x')
-    unless FULL_IP_LOGGING=1 is set in the environment.
+    Written in the background by request_log.py, with only a part of the
+    IP address. REQUEST_LOG=0 in the environment switches it off.
     """
     __tablename__ = "request_logs"
 

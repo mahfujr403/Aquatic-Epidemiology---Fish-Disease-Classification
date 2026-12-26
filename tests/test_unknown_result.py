@@ -1,16 +1,14 @@
 """A photo that the model does not recognise is not a sick fish."""
 
-import io
 import os
 import re
+import tempfile
 import unittest
 from unittest.mock import patch
 
-import numpy as np
-from PIL import Image
-
 from tests.app_environment import test_environment
 from tests.forms import send_form
+from tests.stand_in_model import StandInModel, small_photo
 
 os.environ.clear()
 os.environ.update(test_environment())
@@ -20,19 +18,11 @@ from aquadiag import db  # noqa: E402
 from aquadiag.models import User  # noqa: E402
 
 
-class StandInModel:
-    """Gives one class the score, and the rest an equal share of what is left."""
-
-    def __init__(self, name, score):
-        self.scores = np.full(len(class_names), (1 - score) / (len(class_names) - 1), dtype=np.float32)
-        self.scores[class_names.index(name)] = score
-
-    def predict(self, _photo):
-        return self.scores[None, :]
-
-
 class UnknownResultTests(unittest.TestCase):
     def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.uploads = folder.name
         with app.app_context():
             db.drop_all()
             db.create_all()
@@ -44,11 +34,8 @@ class UnknownResultTests(unittest.TestCase):
         send_form(self.client, "/login", {"email": "visitor@example.com", "password": "a-visitor-password"})
 
     def analyse(self, name, score):
-        photo = io.BytesIO()
-        Image.new("RGB", (32, 32)).save(photo, "PNG")
-        photo.seek(0)
-        with patch.dict(app.config, MODEL=StandInModel(name, score)):
-            response = send_form(self.client, "/predict", {"image": (photo, "fish.png")}, page="/predict")
+        with patch.dict(app.config, MODEL=StandInModel(class_names, name, score), UPLOAD_DIR=self.uploads):
+            response = send_form(self.client, "/predict", {"image": small_photo()}, page="/predict")
         self.assertEqual(response.status_code, 200)
         return response.get_data(as_text=True)
 
