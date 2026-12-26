@@ -1,10 +1,14 @@
-from huggingface_hub import hf_hub_download
-import tensorflow as tf
+"""Download the model during the build, so that the first start is fast.
 
-MODEL_PATH = hf_hub_download(
-    repo_id="mahfujr403/Fusion-ResNet50-EfficientNetV2_model",
-    filename="Fusion-ResNet50-EfficientNetV2_model.tflite"
-)
+Run from the project folder: python scripts/download_models_hf.py
+"""
 
-interpreter = tf.lite.Interpreter(model_path=MODEL_PATH)
-interpreter.allocate_tensors()
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from aquadiag.model_loader import download_model  # noqa: E402
+
+if __name__ == "__main__":
+    download_model()

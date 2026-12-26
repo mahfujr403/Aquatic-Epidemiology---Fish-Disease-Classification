@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from aquadiag.model_loader import get_model
 from . import db
 from . import models
+from .demo_admin import is_demo_admin, is_shared_account, own_predictions, remember_photo
 import os
 import uuid
 import math
@@ -20,6 +21,8 @@ except ImportError:
 
 pred_bp = Blueprint('pred', __name__)
 
+HEALTHY = 'Healthy Fish'
+
 
 def _feedback_redirect_target():
     """Return a safe local redirect target for feedback flow."""
@@ -31,6 +34,28 @@ def _feedback_redirect_target():
     if '/history' in ref:
         return url_for('pred.history')
     return url_for('pred.predict_get')
+
+
+def _refuse_photo(message, status):
+    return render_template('prediction.html', error=message,
+                           class_names=current_app.config.get('CLASS_NAMES', [])), status
+
+
+def result_kind(predicted_class):
+    """Return 'healthy', 'disease', or 'unknown' if the model was not sure enough."""
+    if predicted_class == HEALTHY:
+        return 'healthy'
+    return 'disease' if predicted_class in current_app.config['CLASS_NAMES'] else 'unknown'
+
+
+def _open_photo(file_bytes):
+    """Return the photo, or None if it has too many pixels. The pixels are not read yet."""
+    try:
+        photo = Image.open(BytesIO(file_bytes))
+    except Image.DecompressionBombError:
+        return None
+    limit = current_app.config['MAX_PHOTO_MEGAPIXELS'] * 1_000_000
+    return photo if photo.width * photo.height <= limit else None
 
 
 @pred_bp.route('/predict', methods=['GET'])
@@ -59,8 +84,17 @@ def predict_disease():
         file_bytes = image.read()
 
         # prepare image array for model prediction (in-memory)
-        pil_img = Image.open(BytesIO(file_bytes)).convert('RGB')
-        pil_img = pil_img.resize((224, 224))
+        try:
+            pil_img = _open_photo(file_bytes)
+            if pil_img is None:
+                return _refuse_photo(
+                    f"This photo has more than {current_app.config['MAX_PHOTO_MEGAPIXELS']} megapixels. "
+                    "Please choose a smaller one.", 413)
+            pil_img = pil_img.convert('RGB')
+            pil_img = pil_img.resize((224, 224))
+        except Exception:  # Pillow has many kinds of errors for a broken file.
+            current_app.logger.warning('A photo could not be read', exc_info=True)
+            return _refuse_photo('This file could not be read as a photo. Please choose another one.', 400)
         img_array = np.array(pil_img, dtype=np.float32)
         img_array = np.expand_dims(img_array, axis=0)
 
@@ -172,11 +206,14 @@ def predict_disease():
 
         db.session.bulk_save_objects(score_rows)
         db.session.commit()
+        if is_shared_account():
+            remember_photo(pred_row.id)
 
         return render_template(
             'prediction.html',
             success=True,
             disease=display_class,
+            kind=result_kind(display_class),
             confidence=f"{top_confidence * 100:.2f}%",
             confidence_raw=top_confidence,          # raw float for JS animation
             all_predictions=all_predictions,        # list of (name, pct) for breakdown bars
@@ -185,12 +222,10 @@ def predict_disease():
             class_names=class_names,
         )
 
-    except Exception as e:
-        return render_template(
-            'prediction.html',
-            error=f'Error: {str(e)}',
-            class_names=current_app.config.get('CLASS_NAMES', []),
-        ), 500
+    except Exception:
+        current_app.logger.exception('The photo could not be analysed')
+        db.session.rollback()
+        return _refuse_photo('Something went wrong while analysing the photo. Please try again later.', 500)
 
 
 @pred_bp.route('/history', methods=['GET'])
@@ -199,7 +234,7 @@ def history():
     page = request.args.get('page', 1, type=int) or 1
     per_page = 10
 
-    base_q = models.Prediction.query.filter_by(user_id=current_user.id)
+    base_q = own_predictions()
     q = base_q.order_by(models.Prediction.created_at.desc())
 
     total = q.count()
@@ -217,22 +252,21 @@ def history():
         'has_next': page < total_pages,
     }
 
-    healthy = base_q.filter(models.Prediction.predicted_class == 'Healthy Fish').count()
-    diseased = max(total - healthy, 0)
-    avg_conf_raw = (
-        db.session.query(func.avg(models.Prediction.confidence))
-        .filter(models.Prediction.user_id == current_user.id)
-        .scalar()
-    ) or 0.0
+    per_class = base_q.with_entities(
+        models.Prediction.predicted_class, func.count()).group_by(models.Prediction.predicted_class)
+    counts = {'healthy': 0, 'disease': 0, 'unknown': 0}
+    for name, number in per_class:
+        counts[result_kind(name)] += number
+    avg_conf_raw = base_q.with_entities(func.avg(models.Prediction.confidence)).scalar() or 0.0
 
     history_stats = {
         'total': total,
-        'healthy': healthy,
-        'diseased': diseased,
+        **counts,
         'avg_conf': round(float(avg_conf_raw) * 100, 1) if total else 0.0,
     }
 
-    return render_template('history.html', items=items, pagination=pagination, history_stats=history_stats)
+    return render_template('history.html', items=items, pagination=pagination, history_stats=history_stats,
+                           result_kind=result_kind, shared_account=is_shared_account())
 
 
 @pred_bp.route('/feedback', methods=['POST'])
@@ -245,7 +279,9 @@ def submit_feedback():
     note = request.form.get('note', '').strip()
 
     pred = models.Prediction.query.get_or_404(prediction_id)
-    if pred.user_id != current_user.id and current_user.role != 'admin':
+    may_correct_others = current_user.role == 'admin' and not is_demo_admin()
+    is_own = own_predictions().filter_by(id=pred.id).first() is not None
+    if not is_own and not may_correct_others:
         flash('You are not allowed to submit feedback for this prediction.', 'error')
         return redirect(target)
 

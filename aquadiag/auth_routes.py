@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy.exc import IntegrityError
-from . import db
+from . import db, login_limit
 import os
 import re
 from .models import User
@@ -12,6 +12,9 @@ RECRUITER_DEMO_KEY = os.getenv('RECRUITER_DEMO_KEY', 'DemoUser123!')
 
 ADMIN_DEMO_EMAIL = os.getenv('ADMIN_DEMO_EMAIL', 'admin@demo.com')
 ADMIN_DEMO_KEY = os.getenv('ADMIN_DEMO_KEY', 'AdminDemo123!')
+
+
+MIN_PASSWORD_LENGTH = 8
 
 
 def admin_required(fn):
@@ -57,9 +60,12 @@ def register():
             if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', form['email']):
                 errors['email'] = '⚠ Please enter a valid email address.'
 
-        # Collect password fields (no server-side enforcement)
-        pw = form['password'] or ''
-        conf = form['confirm_password'] or ''
+        # Password validation
+        pw = form['password']
+        if len(pw) < MIN_PASSWORD_LENGTH:
+            errors['password'] = f'⚠ Password must be at least {MIN_PASSWORD_LENGTH} characters.'
+        elif pw != form['confirm_password']:
+            errors['confirm_password'] = '⚠ Passwords do not match.'
 
         # Terms must be checked
         if form.get('terms') not in ('on', 'true', '1'):
@@ -115,32 +121,45 @@ def _ensure_recruiter_account(email, candidate_key):
             db.session.rollback()
 
 
+def _too_many_tries(email):
+    """The public demo logins have no limit, or anyone could lock them for everybody."""
+    if email in (RECRUITER_DEMO_EMAIL, ADMIN_DEMO_EMAIL) or login_limit.may_try(email):
+        return False
+    flash('Too many attempts for this account. Please try again in 15 minutes.', 'error')
+    return True
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    status = 200
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         key = request.form.get('password', '')
 
-        _ensure_recruiter_account(email, key)
+        if _too_many_tries(email):
+            status = 429
+        else:
+            _ensure_recruiter_account(email, key)
 
-        user = User.query.filter_by(email=email).first()
-        if not user or not user.check_password(key):
-            flash('Invalid email or password.', 'error')
-            return redirect(url_for('auth.login'))
+            user = User.query.filter_by(email=email).first()
+            if not user or not user.check_password(key):
+                flash('Invalid email or password.', 'error')
+                return redirect(url_for('auth.login'))
 
-        from flask_login import login_user
-        login_user(user)
-        flash('Logged in successfully.', 'success')
-        return redirect(url_for('pred.predict_get'))
+            from flask_login import login_user
+            login_limit.forget(email)
+            login_user(user)
+            flash('Logged in successfully.', 'success')
+            return redirect(url_for('pred.predict_get'))
 
     return render_template(
         'login.html',
         demo_email=RECRUITER_DEMO_EMAIL,
         demo_password=RECRUITER_DEMO_KEY
-    )
+    ), status
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 def logout():
     from flask_login import logout_user
     logout_user()
@@ -184,22 +203,27 @@ def _authenticate_admin(email, candidate_key):
 
 @auth_bp.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
+    status = 200
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         key = request.form.get('password', '')
 
-        user = _authenticate_admin(email, key)
-        if not user:
-            flash('Invalid admin credentials.', 'error')
-            return redirect(url_for('auth.admin_login'))
+        if _too_many_tries(email):
+            status = 429
+        else:
+            user = _authenticate_admin(email, key)
+            if not user:
+                flash('Invalid admin credentials.', 'error')
+                return redirect(url_for('auth.admin_login'))
 
-        from flask_login import login_user
-        login_user(user)
-        flash('Admin logged in successfully.', 'success')
-        return redirect(url_for('admin.admin_panel'))
+            from flask_login import login_user
+            login_limit.forget(email)
+            login_user(user)
+            flash('Admin logged in successfully.', 'success')
+            return redirect(url_for('admin.admin_panel'))
 
     return render_template(
         'admin_login.html',
         demo_admin_email=ADMIN_DEMO_EMAIL,
         demo_admin_password=ADMIN_DEMO_KEY
-    )
+    ), status

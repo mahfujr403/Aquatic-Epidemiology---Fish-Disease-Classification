@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timezone
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -22,6 +23,10 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    def get_id(self):
+        """Return what the login session stores. It changes with the password."""
+        return f"{self.id}:{hashlib.sha256(self.password_hash.encode()).hexdigest()[:32]}"
 
 
 class Prediction(db.Model):
@@ -96,9 +101,8 @@ class RequestLog(db.Model):
     """
     Stores visitor activity for analytics / security auditing.
 
-    Populated by the background worker in activity_logger.py.
-    IP addresses are masked by default (last octet replaced with 'x')
-    unless FULL_IP_LOGGING=1 is set in the environment.
+    Written in the background by request_log.py, with only a part of the
+    IP address. REQUEST_LOG=0 in the environment switches it off.
     """
     __tablename__ = "request_logs"
 

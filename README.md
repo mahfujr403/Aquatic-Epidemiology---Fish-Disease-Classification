@@ -8,19 +8,19 @@
   <img src="https://img.shields.io/badge/Framework-Flask-black" />
 </p>
 
-> A production-ready, research-driven AI system for automated fish disease detection, optimized for low-resource environments.
+> A Flask web application that sorts fish photos into seven classes with TensorFlow Lite. A demo, not a tool for real diagnosis.
 
 ---
 
 ## 📌 Overview
 
-This project presents an end-to-end **Deep Learning-based Fish Disease Classification System** designed for real-world aquaculture applications.
+You upload a photo of a fish. The app answers with one of seven classes: six disease groups or healthy.
 
-* Upload fish images
-* Get instant disease predictions
+* Upload fish images (10 MB and 25 megapixels at most)
+* Get a prediction with class probabilities
 * Track history and feedback
 
-The system is optimized for **low-memory cloud deployment** using **TFLite inference**.
+The model runs with **TensorFlow Lite**, because the demo server has little memory.
 
 ---
 
@@ -31,6 +31,17 @@ The system is optimized for **low-memory cloud deployment** using **TFLite infer
 * **Status:** ✅ Published in IEEE Xplore
 * **DOI:** [10.1109/ICCIT68739.2025.11491711](https://doi.org/10.1109/ICCIT68739.2025.11491711)
 * **Paper:** [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11491711)
+* **My part:** I am second author of the paper. I built and deployed this web application.
+
+The app runs a model of the same type as in the paper (ResNet50 + EfficientNetV2 feature fusion). The paper does not evaluate this web application, so no accuracy figure is given here.
+
+---
+
+## ⚠️ Limitations
+
+* The app is a demo. It has not been tested on fish farms.
+* A result below 75% confidence is shown as "Unknown". A photo of something else can still get a class.
+* Training code and a full evaluation are not in this repository yet.
 
 ---
 
@@ -134,6 +145,32 @@ DATABASE_URL=
 HF_MODEL_ID=
 HF_MODEL_FILE=
 CLOUDINARY_*
+REQUEST_LOG=
+```
+
+`SECRET_KEY` signs login sessions. The live app does not start unless it is a private value of at least 32 characters. Create one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+"Live" means that `RENDER=true` (set by Render) or `APP_ENV=production`. On your own computer you can leave it empty. The app then uses a random key, and logins end at each restart.
+
+The app saves one row for each page visit, with a shortened IP address. `REQUEST_LOG=0` switches this off.
+
+## 🗄️ Database and demo admin
+
+```bash
+python create_db.py                        # create the tables
+python -m scripts.seed_sample_feedback     # optional: labelled samples for the demo admin
+```
+
+The demo logins on the login pages are shared. Each visitor sees only the photos of their own visit. The demo admin is view-only and sees the samples and the feedback of its own visit. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to a different address for the real admin.
+
+## 🧪 Tests
+
+```bash
+python -m unittest discover -t . -s tests
 ```
 
 ---
@@ -148,7 +185,7 @@ CLOUDINARY_*
 | ---------------------------------- | ----------------------------------- |
 | ![](./assets/screenshoots/feedback.png) | ![](./assets/screenshoots/history.png) |  
 
-| Admin Pannel                         |
+| Admin Panel                         |
 | ---------------------------------- | 
 | ![](./assets/screenshoots/admin.png) | 
 
@@ -171,7 +208,7 @@ CLOUDINARY_*
 
 ## 📢 Note for Recruiters
 
-* End-to-end ML system
-* IEEE accepted research
-* Real deployment
-* Resource-efficient design
+* Web application with accounts, prediction history and a feedback page
+* Related paper published at IEEE ICCIT 2025
+* Deployed as a public demo on Render
+* TensorFlow Lite model for a server with little memory

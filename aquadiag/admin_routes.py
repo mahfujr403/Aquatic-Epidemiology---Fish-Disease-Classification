@@ -1,11 +1,19 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask import Blueprint, abort, render_template, request, redirect, url_for, flash
 from flask_login import login_required
 from . import db, models
 from .auth_routes import admin_required
+from .demo_admin import is_demo_admin, visible_feedback
 from sqlalchemy import func
 import math
 
 admin_bp = Blueprint('admin', __name__)
+
+
+@admin_bp.before_request
+def keep_demo_admin_view_only():
+    # Covers every admin page, also those added later.
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and is_demo_admin():
+        abort(403, 'The demo admin can view everything here, but cannot save changes.')
 
 
 @admin_bp.route('/admin', methods=['GET'])
@@ -17,7 +25,7 @@ def admin_panel():
     page     = request.args.get('page', 1, type=int) or 1
     per_page = 12
 
-    q = models.Feedback.query.order_by(models.Feedback.created_at.desc())
+    q = visible_feedback().order_by(models.Feedback.created_at.desc())
 
     # filter by prediction correctness
     if status == 'correct':
@@ -38,10 +46,10 @@ def admin_panel():
     feedback_items = q.offset((page - 1) * per_page).limit(per_page).all()
 
     # stats for the header strip
-    total_fb     = models.Feedback.query.count()
-    unreviewed_n = models.Feedback.query.filter_by(handled=False).count()
-    wrong_n      = models.Feedback.query.filter_by(is_corrected=True).count()
-    reviewed_n   = models.Feedback.query.filter_by(handled=True).count()
+    total_fb     = visible_feedback().count()
+    unreviewed_n = visible_feedback().filter(models.Feedback.handled == False).count()
+    wrong_n      = visible_feedback().filter(models.Feedback.is_corrected == True).count()
+    reviewed_n   = visible_feedback().filter(models.Feedback.handled == True).count()
 
     stats = {
         'total':      total_fb,
@@ -52,8 +60,10 @@ def admin_panel():
 
     # average confidence across all feedback-associated predictions
     try:
+        feedback_ids = visible_feedback().with_entities(models.Feedback.id)
         avg_conf = db.session.query(func.avg(models.Prediction.confidence))\
             .join(models.Feedback, models.Feedback.prediction_id == models.Prediction.id)\
+            .filter(models.Feedback.id.in_(feedback_ids))\
             .scalar()
     except Exception:
         avg_conf = None
@@ -77,6 +87,7 @@ def admin_panel():
         reviewed=reviewed,
         stats=stats,
         pagination=pagination,
+        view_only=is_demo_admin(),
     )
 
 
@@ -137,20 +148,3 @@ def add_model():
 
     flash('Model registry entry added.', 'success')
     return redirect(url_for('admin.admin_panel'))
-
-
-@admin_bp.route('/init-db')
-def init_db():
-    db.create_all()
-    model_path = current_app.config.get('MODEL_PATH', '')
-    if model_path and not models.ModelRegistry.query.filter_by(filename=model_path).first():
-        db.session.add(
-            models.ModelRegistry(
-                name=model_path,
-                metrics='{"note":"initial"}',
-                version='1.0',
-                filename=model_path,
-            )
-        )
-        db.session.commit()
-    return 'Database initialized.'

@@ -1,0 +1,12 @@
+{# Logout changes the session, so it is a form and not a link. Set logout_class and logout_icon (size) before including. #}
+<form method="post" action="{{ url_for('auth.logout') }}" style="display: contents">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="logout-button {{ logout_class }}">
+    {% if logout_icon %}
+    <svg aria-hidden="true" width="{{ logout_icon }}" height="{{ logout_icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+    </svg>
+    {% endif %}
+    Logout
+  </button>
+</form>

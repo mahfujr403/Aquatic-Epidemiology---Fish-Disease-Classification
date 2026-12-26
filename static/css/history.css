@@ -869,7 +869,7 @@
     }
 
     .stats-strip {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, 1fr);
     }
 
     .hist-card-main {
@@ -935,4 +935,20 @@
     .hist-page {
         padding: 90px 5vw 56px;
     }
+}
+
+/* Not recognised */
+.hist-card.unknown::before,
+.hist-card.unknown .hist-conf-fill {
+    background: #ffc107;
+}
+
+.hist-card.unknown .hist-disease,
+.hist-card.unknown .hist-conf-pct {
+    color: #ffc107;
+}
+
+.badge-unknown {
+    background: rgba(255, 193, 7, .1);
+    color: #ffc107;
 }
