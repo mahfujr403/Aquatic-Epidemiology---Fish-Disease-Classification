@@ -17,13 +17,15 @@ import numpy as np
 
 from huggingface_hub import hf_hub_download
 
+from aquadiag.secret_key import load_secret_key
+
 # ----------------------------
 # Flask setup
 # ----------------------------
 app = Flask(__name__, template_folder="templates", static_folder="static")
 CORS(app)
 
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
+app.config["SECRET_KEY"] = load_secret_key(os.environ)
 
 # ----------------------------
 # DB config
@@ -178,21 +180,6 @@ app.config["CLOUDINARY_FOLDER"]     = os.getenv("CLOUDINARY_FOLDER", "aquadiag/u
 @login_manager.user_loader
 def load_user(user_id):
     try:
-        if isinstance(user_id, str) and user_id.startswith("env:"):
-            email = user_id.split(":", 1)[1]
-
-            class EnvAdmin:
-                def __init__(self, email):
-                    self.email    = email
-                    self.id       = f"env:{email}"
-                    self.username = email.split("@")[0]
-                    self.role     = "admin"
-
-                def get_id(self):
-                    return self.id
-
-            return EnvAdmin(email)
-
         uid = int(user_id)
         return models.User.query.get(uid)
     except Exception:
