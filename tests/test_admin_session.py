@@ -44,15 +44,24 @@ class AdminSessionTests(unittest.TestCase):
         response = self.client.get("/admin")
         self.assertEqual(response.status_code, 200 if opens else 302)
 
+    def use_cookie(self, value):
+        """The arguments of `set_cookie` changed in Werkzeug 2.3, the header did not."""
+        self.client = app.test_client(use_cookies=False)  # Else it drops the header.
+        self.client.environ_base["HTTP_COOKIE"] = f"session={value}"
+
     def log_in(self, page, email, password):
         send_form(self.client, page, {"email": email, "password": password})
 
     # Forged sessions
 
     def test_session_signed_with_old_default_key_is_refused(self):
-        self.client.set_cookie(
-            "localhost", "session", cookie_signed_with(OLD_DEFAULT_KEY, self.admin_id))
+        self.use_cookie(cookie_signed_with(OLD_DEFAULT_KEY, self.admin_id))
         self.assert_admin_page(opens=False)
+
+    def test_session_signed_with_the_real_key_is_accepted(self):
+        """Without this, the test above could pass because no cookie was sent."""
+        self.use_cookie(cookie_signed_with(app.config["SECRET_KEY"], self.admin_id))
+        self.assert_admin_page(opens=True)
 
     def test_made_up_env_admin_is_refused(self):
         with self.client.session_transaction() as session:
