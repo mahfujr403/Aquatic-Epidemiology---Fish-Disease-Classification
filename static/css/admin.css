@@ -434,6 +434,7 @@ nav {
   transition: background .2s, border-color .2s, transform .15s;
 }
 .btn-reject:hover { background: rgba(220,38,38,.2); transform: translateY(-1px); }
+.btn-approve:disabled, .btn-reject:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
 .btn-handled {
   display: inline-flex; align-items: center; gap: 6px;
