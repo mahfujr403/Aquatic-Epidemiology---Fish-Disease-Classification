@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 from tests.app_environment import test_environment
+from tests.forms import send_form
 
 os.environ.clear()
 os.environ.update(test_environment())
@@ -71,10 +72,10 @@ class DemoAdminCase(unittest.TestCase):
             add_log(recruiter, "192.0.2.x")
             db.session.commit()
         self.demo = app.test_client()
-        self.demo.post("/admin/login", data={
+        send_form(self.demo, "/admin/login", {
             "email": auth_routes.ADMIN_DEMO_EMAIL, "password": auth_routes.ADMIN_DEMO_KEY})
         self.owner = app.test_client()
-        self.owner.post("/admin/login", data={
+        send_form(self.owner, "/admin/login", {
             "email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})
 
     def count(self, model, **where):
@@ -107,7 +108,7 @@ class DemoAdminViewTests(DemoAdminCase):
 
     def test_same_limits_after_the_normal_login_page(self):
         client = app.test_client()
-        client.post("/login", data={
+        send_form(client, "/login", {
             "email": auth_routes.ADMIN_DEMO_EMAIL, "password": auth_routes.ADMIN_DEMO_KEY})
         response = client.get("/admin")
         self.assertEqual(response.status_code, 200)
@@ -147,7 +148,7 @@ class DemoAdminSaveTests(DemoAdminCase):
         for rule in saves:
             path = rule.rule.replace("<int:feedback_id>", str(self.demo_feedback))
             with self.subTest(path=path):
-                response = self.demo.post(path, data={
+                response = send_form(self.demo, path, {
                     "name": "x", "version": "1", "filename": "x.tflite"})
                 self.assertEqual(response.status_code, 403)
         self.assertEqual(self.count(DatasetSample), 0)
@@ -155,7 +156,7 @@ class DemoAdminSaveTests(DemoAdminCase):
         self.assertEqual(self.count(Feedback, handled=True), 0)
 
     def test_cannot_write_feedback_on_someone_elses_prediction(self):
-        self.demo.post("/feedback", data={
+        send_form(self.demo, "/feedback", {
             "prediction_id": self.real_prediction, "is_corrected": "false"})
         self.assertEqual(self.count(Feedback, prediction_id=self.real_prediction), 1)
 
@@ -169,12 +170,12 @@ class OwnerAdminTests(DemoAdminCase):
         self.assertIn(f"/admin/feedback/{self.real_feedback}/approve", page)
 
     def test_can_approve(self):
-        self.owner.post(f"/admin/feedback/{self.real_feedback}/approve")
+        send_form(self.owner, f"/admin/feedback/{self.real_feedback}/approve")
         self.assertEqual(self.count(Feedback, handled=True), 1)
         self.assertEqual(self.count(DatasetSample), 1)
 
     def test_can_correct_any_prediction(self):
-        self.owner.post("/feedback", data={
+        send_form(self.owner, "/feedback", {
             "prediction_id": self.real_prediction, "is_corrected": "false"})
         self.assertEqual(self.count(Feedback, prediction_id=self.real_prediction), 2)
 

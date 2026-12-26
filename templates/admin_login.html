@@ -172,6 +172,7 @@
         {% endwith %}
 
         <form method="post" action="{{ url_for('auth.admin_login') }}" id="adminForm" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
           <!-- Email -->
           <div class="field-group">

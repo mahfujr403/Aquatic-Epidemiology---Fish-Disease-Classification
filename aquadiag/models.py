@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timezone
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -22,6 +23,10 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    def get_id(self):
+        """Return what the login session stores. It changes with the password."""
+        return f"{self.id}:{hashlib.sha256(self.password_hash.encode()).hexdigest()[:32]}"
 
 
 class Prediction(db.Model):

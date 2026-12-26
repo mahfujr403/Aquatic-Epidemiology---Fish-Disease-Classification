@@ -70,12 +70,7 @@
     <div class="nav-status">
       <span class="dot"></span>ADMIN
     </div>
-    <a class="nav-logout" href="{{ url_for('auth.logout') }}">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
-      </svg>
-      Logout
-    </a>
+    {% with logout_class="nav-logout", logout_icon=12 %}{% include "logout_button.html" %}{% endwith %}
   </div>
 </nav>
 
@@ -347,6 +342,7 @@
             <button type="button" class="btn-reject" disabled title="Switched off in the demo">Reject</button>
             {% else %}
             <form method="post" action="{{ url_for('admin.approve_feedback', feedback_id=fb.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="split"    value="train" />
               <input type="hidden" name="status"   value="{{ status }}" />
               <input type="hidden" name="reviewed" value="{{ reviewed }}" />
@@ -358,6 +354,7 @@
               </button>
             </form>
             <form method="post" action="{{ url_for('admin.reject_feedback', feedback_id=fb.id) }}" class="reject-form" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="status"   value="{{ status }}" />
               <input type="hidden" name="reviewed" value="{{ reviewed }}" />
               <button type="submit" class="btn-reject">
@@ -449,7 +446,7 @@
     <a href="{{ url_for('admin.admin_panel') }}">Dashboard</a>
     <a href="{{ url_for('pred.predict_get') }}">Classify</a>
     <a href="{{ url_for('pred.history') }}">History</a>
-    <a href="{{ url_for('auth.logout') }}">Logout</a>
+    {% with logout_class="", logout_icon=0 %}{% include "logout_button.html" %}{% endwith %}
   </div>
   <span class="footer-note">
     © 2026
