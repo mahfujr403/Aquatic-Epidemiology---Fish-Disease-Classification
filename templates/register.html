@@ -132,7 +132,7 @@
                   </svg>
                 </span>
                 <input class="field-input{% if errors and errors.get('password') %} error{% endif %}" id="password" name="password" type="password"
-                  placeholder="Create a strong password" required autocomplete="new-password" />
+                  placeholder="At least 8 characters" required autocomplete="new-password" />
                 <button type="button" class="pw-toggle" id="pwToggle1" aria-label="Toggle password">
                   <svg id="eye1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2">
@@ -149,6 +149,7 @@
                 <div class="strength-seg" id="s4"></div>
               </div>
               <div class="strength-label" id="strengthLabel"></div>
+              <span class="field-hint{% if errors and errors.get('password') %} visible err{% endif %}" id="passwordHint">{% if errors and errors.get('password') %}{{ errors.password }}{% else %}At least 8 characters.{% endif %}</span>
             </div>
 
             <!-- Confirm Password -->

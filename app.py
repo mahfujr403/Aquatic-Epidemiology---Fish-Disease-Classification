@@ -297,8 +297,9 @@ def analytics_logs():
             count=len(rows),
             logs=rows,
         ), 200
-    except Exception as exc:
-        return jsonify(error=str(exc)), 500
+    except Exception:
+        app.logger.exception("The request logs could not be read")
+        return jsonify(error="The request logs could not be read."), 500
 
 
 @app.route("/admin/analytics/summary")
@@ -375,8 +376,9 @@ def analytics_summary():
             status_codes=[{"code": c, "count": n} for c, n in status_breakdown],
         ), 200
 
-    except Exception as exc:
-        return jsonify(error=str(exc)), 500
+    except Exception:
+        app.logger.exception("The request logs could not be read")
+        return jsonify(error="The request logs could not be read."), 500
 
 
 # ----------------------------

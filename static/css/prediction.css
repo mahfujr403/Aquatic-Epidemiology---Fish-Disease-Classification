@@ -1368,3 +1368,18 @@ body::before {
     grid-template-columns: 1fr 350px;
   }
 }
+
+/* Not recognised */
+.result-disease-card.unknown {
+  background: rgba(255, 193, 7, 0.06);
+  border: 1px solid rgba(255, 193, 7, 0.2);
+}
+
+.result-disease-card.unknown .result-disease-name,
+.result-disease-card.unknown .confidence-pct {
+  color: var(--warn);
+}
+
+.result-disease-card.unknown .confidence-bar-fill {
+  background: var(--warn);
+}

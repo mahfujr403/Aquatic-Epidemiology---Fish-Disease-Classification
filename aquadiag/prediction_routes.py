@@ -21,6 +21,8 @@ except ImportError:
 
 pred_bp = Blueprint('pred', __name__)
 
+HEALTHY = 'Healthy Fish'
+
 
 def _feedback_redirect_target():
     """Return a safe local redirect target for feedback flow."""
@@ -32,6 +34,18 @@ def _feedback_redirect_target():
     if '/history' in ref:
         return url_for('pred.history')
     return url_for('pred.predict_get')
+
+
+def _refuse_photo(message, status):
+    return render_template('prediction.html', error=message,
+                           class_names=current_app.config.get('CLASS_NAMES', [])), status
+
+
+def result_kind(predicted_class):
+    """Return 'healthy', 'disease', or 'unknown' if the model was not sure enough."""
+    if predicted_class == HEALTHY:
+        return 'healthy'
+    return 'disease' if predicted_class in current_app.config['CLASS_NAMES'] else 'unknown'
 
 
 def _open_photo(file_bytes):
@@ -70,16 +84,17 @@ def predict_disease():
         file_bytes = image.read()
 
         # prepare image array for model prediction (in-memory)
-        pil_img = _open_photo(file_bytes)
-        if pil_img is None:
-            return render_template(
-                'prediction.html',
-                error=f"This photo has more than {current_app.config['MAX_PHOTO_MEGAPIXELS']} megapixels. "
-                      "Please choose a smaller one.",
-                class_names=current_app.config.get('CLASS_NAMES', []),
-            ), 413
-        pil_img = pil_img.convert('RGB')
-        pil_img = pil_img.resize((224, 224))
+        try:
+            pil_img = _open_photo(file_bytes)
+            if pil_img is None:
+                return _refuse_photo(
+                    f"This photo has more than {current_app.config['MAX_PHOTO_MEGAPIXELS']} megapixels. "
+                    "Please choose a smaller one.", 413)
+            pil_img = pil_img.convert('RGB')
+            pil_img = pil_img.resize((224, 224))
+        except Exception:  # Pillow has many kinds of errors for a broken file.
+            current_app.logger.warning('A photo could not be read', exc_info=True)
+            return _refuse_photo('This file could not be read as a photo. Please choose another one.', 400)
         img_array = np.array(pil_img, dtype=np.float32)
         img_array = np.expand_dims(img_array, axis=0)
 
@@ -196,6 +211,7 @@ def predict_disease():
             'prediction.html',
             success=True,
             disease=display_class,
+            kind=result_kind(display_class),
             confidence=f"{top_confidence * 100:.2f}%",
             confidence_raw=top_confidence,          # raw float for JS animation
             all_predictions=all_predictions,        # list of (name, pct) for breakdown bars
@@ -204,12 +220,10 @@ def predict_disease():
             class_names=class_names,
         )
 
-    except Exception as e:
-        return render_template(
-            'prediction.html',
-            error=f'Error: {str(e)}',
-            class_names=current_app.config.get('CLASS_NAMES', []),
-        ), 500
+    except Exception:
+        current_app.logger.exception('The photo could not be analysed')
+        db.session.rollback()
+        return _refuse_photo('Something went wrong while analysing the photo. Please try again later.', 500)
 
 
 @pred_bp.route('/history', methods=['GET'])
@@ -236,8 +250,11 @@ def history():
         'has_next': page < total_pages,
     }
 
-    healthy = base_q.filter(models.Prediction.predicted_class == 'Healthy Fish').count()
-    diseased = max(total - healthy, 0)
+    per_class = db.session.query(models.Prediction.predicted_class, func.count()).filter(
+        models.Prediction.user_id == current_user.id).group_by(models.Prediction.predicted_class)
+    counts = {'healthy': 0, 'disease': 0, 'unknown': 0}
+    for name, number in per_class:
+        counts[result_kind(name)] += number
     avg_conf_raw = (
         db.session.query(func.avg(models.Prediction.confidence))
         .filter(models.Prediction.user_id == current_user.id)
@@ -246,12 +263,12 @@ def history():
 
     history_stats = {
         'total': total,
-        'healthy': healthy,
-        'diseased': diseased,
+        **counts,
         'avg_conf': round(float(avg_conf_raw) * 100, 1) if total else 0.0,
     }
 
-    return render_template('history.html', items=items, pagination=pagination, history_stats=history_stats)
+    return render_template('history.html', items=items, pagination=pagination, history_stats=history_stats,
+                           result_kind=result_kind)
 
 
 @pred_bp.route('/feedback', methods=['POST'])

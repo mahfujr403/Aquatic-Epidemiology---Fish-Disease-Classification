@@ -126,7 +126,7 @@
                         </div>
 
                         <div
-                            class="result-disease-card {% if disease == 'Healthy Fish' %}healthy{% else %}disease{% endif %}">
+                            class="result-disease-card {{ kind }}">
                             <div class="result-label">Predicted Condition</div>
                             <div class="result-disease-name">{{ disease }}</div>
                             <div class="confidence-row">
@@ -153,7 +153,7 @@
                         </div>
                         {% endif %}
 
-                        {% if disease != 'Healthy Fish' %}
+                        {% if kind != 'healthy' %}
                         <div class="result-alert warn">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2">
@@ -162,8 +162,13 @@
                                 <line x1="12" y1="9" x2="12" y2="13" />
                                 <line x1="12" y1="17" x2="12.01" y2="17" />
                             </svg>
+                            {% if kind == 'disease' %}
                             <span>Disease detected — consult an aquaculture specialist for treatment. This result is for
                                 screening only.</span>
+                            {% else %}
+                            <span>Photo not recognised — the model was not sure enough to name a condition. This does not
+                                mean that the fish is healthy or sick. Try a clear photo of one fish.</span>
+                            {% endif %}
                         </div>
                         {% else %}
                         <div class="result-alert healthy">
