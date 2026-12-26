@@ -16,7 +16,7 @@
 
 This project presents an end-to-end **Deep Learning-based Fish Disease Classification System** designed for real-world aquaculture applications.
 
-* Upload fish images (10 MB at most)
+* Upload fish images (10 MB and 25 megapixels at most)
 * Get instant disease predictions
 * Track history and feedback
 

@@ -281,7 +281,8 @@
                         <!-- Drop zone — visible before image selected -->
                         <div class="drop-zone" id="dropZone">
                             <input type="file" name="image" id="imageInput" accept="image/*"
-                                data-max-mb="{{ config.MAX_PHOTO_MB }}" required />
+                                data-max-mb="{{ config.MAX_PHOTO_MB }}"
+                                data-max-megapixels="{{ config.MAX_PHOTO_MEGAPIXELS }}" required />
                             <div class="drop-icon">🐟</div>
                             <div class="drop-title">Drop image here</div>
                             <p class="drop-sub">or tap to choose from your device or camera</p>
