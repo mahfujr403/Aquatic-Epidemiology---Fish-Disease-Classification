@@ -34,8 +34,8 @@
           Start Diagnosing<br /><em>Fish Diseases</em><br />Today
         </h1>
         <p class="pitch-body">
-          Join aquaculture professionals and fish farmers using AI-powered
-          diagnostics to protect their stock — no lab equipment required.
+          Upload a photo of a fish and see which disease the model recognises. The result is for screening
+          only.
         </p>
         <ul class="pitch-features">
           <li>
@@ -44,7 +44,7 @@
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            Instant diagnosis — less than 2 seconds
+            A confidence score for every class
           </li>
           <li>
             <span class="check">
@@ -52,7 +52,7 @@
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            7 disease classes including healthy baseline
+            7 classes: 6 diseases and healthy fish
           </li>
           <li>
             <span class="check">
@@ -60,7 +60,7 @@
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            Full prediction history & confidence scores
+            Full prediction history
           </li>
           <li>
             <span class="check">
@@ -68,7 +68,7 @@
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            Feedback loop that improves the model
+            A form to report wrong results
           </li>
           <li>
             <span class="check">
@@ -88,6 +88,7 @@
           <p class="card-subtitle">Free! No credit card needed.</p>
 
           <form class="auth-form" method="post" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Username -->
             <div class="field-group">
               <label class="field-label" for="username">Username</label>
@@ -131,7 +132,7 @@
                   </svg>
                 </span>
                 <input class="field-input{% if errors and errors.get('password') %} error{% endif %}" id="password" name="password" type="password"
-                  placeholder="Create a strong password" required autocomplete="new-password" />
+                  placeholder="At least 8 characters" required autocomplete="new-password" />
                 <button type="button" class="pw-toggle" id="pwToggle1" aria-label="Toggle password">
                   <svg id="eye1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2">
@@ -148,6 +149,7 @@
                 <div class="strength-seg" id="s4"></div>
               </div>
               <div class="strength-label" id="strengthLabel"></div>
+              <span class="field-hint{% if errors and errors.get('password') %} visible err{% endif %}" id="passwordHint">{% if errors and errors.get('password') %}{{ errors.password }}{% else %}At least 8 characters.{% endif %}</span>
             </div>
 
             <!-- Confirm Password -->

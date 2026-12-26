@@ -122,10 +122,11 @@
       showError(email, '⚠ Please enter a valid email address.'); valid = false;
     } else { clearError(email); }
 
-    // Password and confirm: no client-side validation — accept any password
-    // (leave strength meter as informational only)
-    clearError(passwordInput);
-    clearError(confirmInput);
+    // Password. The server checks the same rules.
+    if (pass.value.length < 8) {
+      showError(pass, '⚠ Password must be at least 8 characters.'); valid = false;
+    } else { clearError(pass); }
+    if (conf.value !== pass.value) { showError(conf, '⚠ Passwords do not match.'); valid = false; }
 
     // Terms
     if (!terms.checked) {

@@ -5,7 +5,7 @@ from functools import wraps
 from datetime import datetime, timezone
 
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
-from flask_cors import CORS
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -17,13 +17,22 @@ import numpy as np
 
 from huggingface_hub import hf_hub_download
 
+from aquadiag.request_log import init_request_log
+from aquadiag.secret_key import load_secret_key
+
 # ----------------------------
 # Flask setup
 # ----------------------------
 app = Flask(__name__, template_folder="templates", static_folder="static")
-CORS(app)
+app.config["SECRET_KEY"] = load_secret_key(os.environ)
 
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
+# Another website must not be able to send a form for a signed-in visitor.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["WTF_CSRF_TIME_LIMIT"] = None  # A page may stay open as long as the session.
+
+app.config["REQUEST_LOG"] = os.getenv("REQUEST_LOG", "1") != "0"
+init_request_log(app)  # Before the form check, so that refused forms are logged too.
+CSRFProtect(app)
 
 # ----------------------------
 # DB config
@@ -54,6 +63,7 @@ from aquadiag import models
 from aquadiag.auth_routes import auth_bp
 from aquadiag.prediction_routes import pred_bp
 from aquadiag.admin_routes import admin_bp
+from aquadiag.demo_admin import hide_visitor_details, is_demo_admin, visible_logs
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(pred_bp)
@@ -66,6 +76,12 @@ UPLOAD_DIR = os.path.join("static", "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+
+# Flask refuses a larger request before it reads the photo into memory.
+MAX_PHOTO_MB = 10
+app.config["MAX_PHOTO_MB"] = MAX_PHOTO_MB
+app.config["MAX_PHOTO_MEGAPIXELS"] = 25  # A small file can hold a huge picture. This one needs about 200 MB.
+app.config["MAX_CONTENT_LENGTH"] = MAX_PHOTO_MB * 1024 * 1024 + 100_000  # Room for the rest of the form.
 
 # ----------------------------
 # Hugging Face Model Config
@@ -176,27 +192,24 @@ app.config["CLOUDINARY_FOLDER"]     = os.getenv("CLOUDINARY_FOLDER", "aquadiag/u
 # Login manager
 # ----------------------------
 @login_manager.user_loader
-def load_user(user_id):
+def load_user(session_id):
     try:
-        if isinstance(user_id, str) and user_id.startswith("env:"):
-            email = user_id.split(":", 1)[1]
-
-            class EnvAdmin:
-                def __init__(self, email):
-                    self.email    = email
-                    self.id       = f"env:{email}"
-                    self.username = email.split("@")[0]
-                    self.role     = "admin"
-
-                def get_id(self):
-                    return self.id
-
-            return EnvAdmin(email)
-
-        uid = int(user_id)
-        return models.User.query.get(uid)
+        user = models.User.query.get(int(session_id.split(":")[0]))
     except Exception:
         return None
+    # A session from before a password change no longer counts.
+    return user if user and user.get_id() == session_id else None
+
+
+@app.errorhandler(CSRFError)
+def form_refused(_error):
+    return "This form is too old or did not come from this site. Go back, reload the page and try again.", 400
+
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    return (f"This upload is too large. A photo can have {MAX_PHOTO_MB} MB at most. "
+            "Go back and choose a smaller one."), 413
 
 
 def admin_required(fn):
@@ -276,17 +289,21 @@ def analytics_logs():
 
     try:
         logs = (
-            models.RequestLog.query
+            visible_logs()
             .order_by(models.RequestLog.timestamp.desc())
             .limit(500)
             .all()
         )
+        rows = [r.to_dict() for r in logs]
+        if is_demo_admin():
+            rows = [hide_visitor_details(row) for row in rows]
         return jsonify(
-            count=len(logs),
-            logs=[r.to_dict() for r in logs],
+            count=len(rows),
+            logs=rows,
         ), 200
-    except Exception as exc:
-        return jsonify(error=str(exc)), 500
+    except Exception:
+        app.logger.exception("The request logs could not be read")
+        return jsonify(error="The request logs could not be read."), 500
 
 
 @app.route("/admin/analytics/summary")
@@ -307,20 +324,20 @@ def analytics_summary():
     now = datetime.now(timezone.utc)
 
     try:
-        total_all  = models.RequestLog.query.count()
-        total_24h  = models.RequestLog.query.filter(
+        total_all  = visible_logs().count()
+        total_24h  = visible_logs().filter(
             models.RequestLog.timestamp >= now - timedelta(hours=24)
         ).count()
-        total_7d   = models.RequestLog.query.filter(
+        total_7d   = visible_logs().filter(
             models.RequestLog.timestamp >= now - timedelta(days=7)
         ).count()
 
-        avg_rt = db.session.query(
+        avg_rt = visible_logs().with_entities(
             func.avg(models.RequestLog.response_time_ms)
         ).scalar() or 0
 
         top_paths = (
-            db.session.query(
+            visible_logs().with_entities(
                 models.RequestLog.path,
                 func.count(models.RequestLog.id).label("hits"),
             )
@@ -330,8 +347,8 @@ def analytics_summary():
             .all()
         )
 
-        top_ips = (
-            db.session.query(
+        top_ips = [] if is_demo_admin() else (
+            visible_logs().with_entities(
                 models.RequestLog.ip_address,
                 func.count(models.RequestLog.id).label("hits"),
             )
@@ -342,7 +359,7 @@ def analytics_summary():
         )
 
         status_breakdown = (
-            db.session.query(
+            visible_logs().with_entities(
                 models.RequestLog.status_code,
                 func.count(models.RequestLog.id).label("count"),
             )
@@ -363,8 +380,9 @@ def analytics_summary():
             status_codes=[{"code": c, "count": n} for c, n in status_breakdown],
         ), 200
 
-    except Exception as exc:
-        return jsonify(error=str(exc)), 500
+    except Exception:
+        app.logger.exception("The request logs could not be read")
+        return jsonify(error="The request logs could not be read."), 500
 
 
 # ----------------------------

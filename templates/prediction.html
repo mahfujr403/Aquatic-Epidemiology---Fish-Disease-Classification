@@ -53,12 +53,7 @@
                 </svg>
                 History
             </a>
-            <a class="nav-link" href="{{ url_for('auth.logout') }}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-                </svg>
-                Logout
-            </a>
+            {% with logout_class="nav-link", logout_icon=13 %}{% include "logout_button.html" %}{% endwith %}
 
         </div>
     </nav>
@@ -70,8 +65,7 @@
             <div>
                 <div class="pred-eyebrow"><span class="dot"></span> AI Diagnosis</div>
                 <h1 class="pred-title">Classify <em>Fish Disease</em></h1>
-                <p class="pred-subtitle">Upload a clear photo — the ensemble model returns a confidence-scored result
-                    instantly.</p>
+                <p class="pred-subtitle">Upload a clear photo — the model returns a class with a confidence score.</p>
             </div>
             <div class="model-pill">
                 <div class="model-pill-icon">🔀</div>
@@ -131,7 +125,7 @@
                         </div>
 
                         <div
-                            class="result-disease-card {% if disease == 'Healthy Fish' %}healthy{% else %}disease{% endif %}">
+                            class="result-disease-card {{ kind }}">
                             <div class="result-label">Predicted Condition</div>
                             <div class="result-disease-name">{{ disease }}</div>
                             <div class="confidence-row">
@@ -158,7 +152,7 @@
                         </div>
                         {% endif %}
 
-                        {% if disease != 'Healthy Fish' %}
+                        {% if kind != 'healthy' %}
                         <div class="result-alert warn">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2">
@@ -167,8 +161,13 @@
                                 <line x1="12" y1="9" x2="12" y2="13" />
                                 <line x1="12" y1="17" x2="12.01" y2="17" />
                             </svg>
+                            {% if kind == 'disease' %}
                             <span>Disease detected — consult an aquaculture specialist for treatment. This result is for
                                 screening only.</span>
+                            {% else %}
+                            <span>Photo not recognised — the model was not sure enough to name a condition. This does not
+                                mean that the fish is healthy or sick. Try a clear photo of one fish.</span>
+                            {% endif %}
                         </div>
                         {% else %}
                         <div class="result-alert healthy">
@@ -200,6 +199,7 @@
                                 Submit Feedback
                             </div>
                             <form method="post" action="{{ url_for('pred.submit_feedback') }}">
+                              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="prediction_id" value="{{ prediction_id }}" />
                                 <input type="hidden" name="next" value="{{ url_for('pred.predict_get') }}" />
                                 <div class="fb-field">
@@ -276,12 +276,17 @@
                     </div>
                     {% endif %}
 
+                    <div class="error-banner" id="uploadError" role="alert" style="display:none"></div>
+
                     <form id="uploadForm" method="post" action="{{ url_for('pred.predict_disease') }}"
                         enctype="multipart/form-data">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                         <!-- Drop zone — visible before image selected -->
                         <div class="drop-zone" id="dropZone">
-                            <input type="file" name="image" id="imageInput" accept="image/*" required />
+                            <input type="file" name="image" id="imageInput" accept="image/*" aria-label="Photo of the fish"
+                                data-max-mb="{{ config.MAX_PHOTO_MB }}"
+                                data-max-megapixels="{{ config.MAX_PHOTO_MEGAPIXELS }}" required />
                             <div class="drop-icon">🐟</div>
                             <div class="drop-title">Drop image here</div>
                             <p class="drop-sub">or tap to choose from your device or camera</p>
@@ -291,6 +296,7 @@
                                 <span class="fmt-tag">JPEG</span>
                                 <span class="fmt-tag">WEBP</span>
                                 <span class="fmt-tag">GIF</span>
+                                <span class="fmt-tag">Max {{ config.MAX_PHOTO_MB }} MB</span>
                             </div>
                         </div>
 
@@ -338,7 +344,7 @@
                         <div class="sb-icon">📸</div>
                         <div class="sb-label-wrap">
                             <div class="sb-title">Photo Tips</div>
-                            <div class="sb-sub">For best accuracy</div>
+                            <div class="sb-sub">For a clearer result</div>
                         </div>
                         <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2.5">
@@ -453,9 +459,7 @@
                             <div class="model-detail-row"><span class="model-detail-key">Input Size</span><span
                                     class="model-detail-val">224 × 224 px</span></div>
                             <div class="model-detail-row"><span class="model-detail-key">Output Classes</span><span
-                                    class="model-detail-val">7 diseases</span></div>
-                            <div class="model-detail-row"><span class="model-detail-key">Inference Time</span><span
-                                    class="model-detail-val teal">&lt; 5 seconds</span></div>
+                                    class="model-detail-val">6 diseases + healthy</span></div>
                         </div>
                     </div>
                 </div>

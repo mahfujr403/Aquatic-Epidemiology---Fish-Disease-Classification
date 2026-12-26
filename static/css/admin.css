@@ -127,6 +127,7 @@ nav {
 }
 .nav-status .dot { width:6px; height:6px; border-radius:50%; background:var(--red); animation: blink 2.4s step-end infinite; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+.logout-button { background: none; border: 0; cursor: pointer; }
 .nav-logout {
   font-family: var(--mono); font-size: .68rem; color: var(--muted);
   text-decoration: none; display: flex; align-items: center; gap: 6px;
@@ -434,6 +435,7 @@ nav {
   transition: background .2s, border-color .2s, transform .15s;
 }
 .btn-reject:hover { background: rgba(220,38,38,.2); transform: translateY(-1px); }
+.btn-approve:disabled, .btn-reject:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
 .btn-handled {
   display: inline-flex; align-items: center; gap: 6px;
@@ -490,11 +492,11 @@ footer {
   display: flex; align-items: center; justify-content: center;
 }
 .footer-links { display: flex; gap: 20px; }
-.footer-links a {
+.footer-links a, .footer-links .logout-button {
   font-family: var(--mono); font-size: .62rem; color: var(--muted);
   text-decoration: none; letter-spacing: .04em; transition: color .2s;
 }
-.footer-links a:hover { color: var(--red); }
+.footer-links a:hover, .footer-links .logout-button:hover { color: var(--red); }
 .footer-note { font-family: var(--mono); font-size: .6rem; color: var(--muted); }
 .footer-note a { color: rgba(220,38,38,.6); text-decoration: none; }
 .footer-note a:hover { color: var(--red); }

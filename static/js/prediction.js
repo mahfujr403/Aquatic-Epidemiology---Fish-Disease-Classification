@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewSz = document.getElementById('previewSize');
     const changeBtn = document.getElementById('changeImageBtn');
     const submitBtn = document.getElementById('submitBtn');
+    const uploadError = document.getElementById('uploadError');
 
     function fmtSize(b) {
         if (b < 1024) return b + ' B';
@@ -66,8 +67,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return (b / 1048576).toFixed(1) + ' MB';
     }
 
+    // The server refuses larger photos too. This saves the visitor the upload.
+    function refuseIfAbove(amount, limit, unit) {
+        const tooLarge = amount > limit;
+        if (uploadError) {
+            uploadError.textContent = tooLarge ? `This photo has more than ${limit} ${unit}. Please choose a smaller one.` : '';
+            uploadError.style.display = tooLarge ? '' : 'none';
+        }
+        if (tooLarge) resetToDropZone();
+        return tooLarge;
+    }
+
     function showPreview(file) {
-        if (!previewImg) return;
+        if (!previewImg || refuseIfAbove(file.size / 1048576, Number(imageInput.dataset.maxMb), 'MB')) return;
+        previewImg.onload = () => refuseIfAbove(
+            previewImg.naturalWidth * previewImg.naturalHeight / 1e6, Number(imageInput.dataset.maxMegapixels), 'megapixels');
         previewImg.src = URL.createObjectURL(file);
         if (previewFn) previewFn.textContent = file.name.length > 34 ? file.name.slice(0, 31) + '…' : file.name;
         if (previewSz) previewSz.textContent = fmtSize(file.size);

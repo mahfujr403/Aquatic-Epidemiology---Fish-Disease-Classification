@@ -44,12 +44,7 @@
                 </svg>
                 History
             </a>
-            <a class="nav-link" href="{{ url_for('auth.logout') }}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-                </svg>
-                Logout
-            </a>
+            {% with logout_class="nav-link", logout_icon=13 %}{% include "logout_button.html" %}{% endwith %}
 
         </div>
     </nav>
@@ -79,6 +74,9 @@
       <div class="hist-eyebrow"><span class="dot"></span> Diagnosis Log</div>
       <h1 class="hist-title">Your <em>History</em></h1>
       <p class="hist-subtitle">All previous diagnoses — click any card to expand details and submit feedback.</p>
+      {% if shared_account %}
+      <p class="hist-subtitle">This is a shared demo account. You see only the photos of your own visit.</p>
+      {% endif %}
     </div>
 
     {% if items %}
@@ -86,7 +84,8 @@
       <!-- ── STATS STRIP ── -->
       {% set total     = history_stats.total if history_stats else 0 %}
       {% set healthy   = history_stats.healthy if history_stats else 0 %}
-      {% set diseased  = history_stats.diseased if history_stats else 0 %}
+      {% set diseased  = history_stats.disease if history_stats else 0 %}
+      {% set unknown   = history_stats.unknown if history_stats else 0 %}
       {% set avg_conf  = history_stats.avg_conf if history_stats else 0 %}
 
       <div class="stats-strip">
@@ -109,6 +108,13 @@
           <div class="stat-body">
             <div class="stat-val" style="color:var(--error)">{{ diseased }}</div>
             <div class="stat-lbl">Diseases</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">❔</div>
+          <div class="stat-body">
+            <div class="stat-val" style="color:#ffc107">{{ unknown }}</div>
+            <div class="stat-lbl">Not recognised</div>
           </div>
         </div>
         <div class="stat-card">
@@ -136,6 +142,7 @@
           <button class="filter-btn active" data-filter="all">All</button>
           <button class="filter-btn" data-filter="healthy">Healthy</button>
           <button class="filter-btn" data-filter="disease">Disease</button>
+          <button class="filter-btn" data-filter="unknown">Not recognised</button>
           <select class="sort-select" id="sortSelect">
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
@@ -155,8 +162,7 @@
       <div class="hist-list" id="histList">
 
         {% for it in items %}
-        {% set is_healthy = it.predicted_class == 'Healthy Fish' %}
-        {% set card_class = 'healthy' if is_healthy else 'disease' %}
+        {% set card_class = result_kind(it.predicted_class) %}
         {% set conf_pct = (it.confidence * 100) | round(1) %}
 
         <div class="hist-card {{ card_class }}"
@@ -183,8 +189,8 @@
             <div class="hist-info">
               <div class="hist-disease">{{ it.predicted_class }}</div>
               <div class="hist-meta">
-                <span class="hist-badge {% if is_healthy %}badge-healthy{% else %}badge-disease{% endif %}">
-                  {{ 'Healthy' if is_healthy else 'Disease' }}
+                <span class="hist-badge badge-{{ card_class }}">
+                  {{ {'healthy': 'Healthy', 'disease': 'Disease', 'unknown': 'Not recognised'}[card_class] }}
                 </span>
                 <span class="hist-date">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -240,7 +246,11 @@
               </div>
 
               <!-- Disease alert -->
-              {% if not is_healthy %}
+              {% if card_class == 'unknown' %}
+                <div style="background:rgba(255,193,7,.07);border:1px solid rgba(255,193,7,.2);border-radius:9px;padding:10px 12px;font-size:.77rem;color:#ffc107;line-height:1.55;margin-bottom:12px;">
+                  Photo not recognised — the model was not sure enough to name a condition. This does not mean that the fish is healthy or sick.
+                </div>
+              {% elif card_class == 'disease' %}
                 <div style="background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.2);border-radius:9px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px;font-size:.77rem;color:var(--error);line-height:1.55;margin-bottom:12px;">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
                     <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -284,6 +294,7 @@
                     Submit Feedback for this Prediction
                   </div>
                   <form method="post" action="{{ url_for('pred.submit_feedback') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="prediction_id" value="{{ it.id }}" />
                     <input type="hidden" name="next" value="{{ url_for('pred.history') }}" />
                     <div class="fb-field">
@@ -372,7 +383,7 @@
       <div class="empty-state">
         <div class="empty-icon">🔬</div>
         <h2 class="empty-title">No diagnoses yet</h2>
-        <p class="empty-sub">Upload your first fish photo and the AI model will classify it instantly.</p>
+        <p class="empty-sub">Upload your first fish photo and the model will classify it.</p>
         <a class="btn-primary" href="{{ url_for('pred.predict_get') }}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M12 5v14M5 12l7 7 7-7"/>
