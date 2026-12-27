@@ -31,9 +31,9 @@ The model runs with **TensorFlow Lite**, because the demo server has little memo
 * **Status:** ✅ Published in IEEE Xplore
 * **DOI:** [10.1109/ICCIT68739.2025.11491711](https://doi.org/10.1109/ICCIT68739.2025.11491711)
 * **Paper:** [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11491711)
-* **My part:** I am second author of the paper. I built and deployed this web application.
+* **My part:** I am second author of the paper, and I trained its classification models. Later I built and deployed this web application around the model as a personal project.
 
-The app runs a model of the same type as in the paper (ResNet50 + EfficientNetV2 feature fusion). The paper does not evaluate this web application, so no accuracy figure is given here.
+The app runs a model of the same type as in the paper (ResNet50 + EfficientNetV2 feature fusion). The web application is not part of the paper, and the paper does not evaluate it, so no accuracy figure is given here.
 
 ---
 
