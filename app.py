@@ -15,7 +15,7 @@ from werkzeug.utils import secure_filename
 
 from aquadiag.model_loader import download_model
 from aquadiag.request_log import init_request_log
-from aquadiag.secret_key import load_secret_key
+from aquadiag.secret_key import is_production, load_secret_key
 
 # ----------------------------
 # Flask setup
@@ -25,6 +25,7 @@ app.config["SECRET_KEY"] = load_secret_key(os.environ)
 
 # Another website must not be able to send a form for a signed-in visitor.
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = is_production(os.environ)  # Over HTTPS only.
 app.config["WTF_CSRF_TIME_LIMIT"] = None  # A page may stay open as long as the session.
 
 app.config["REQUEST_LOG"] = os.getenv("REQUEST_LOG", "1") != "0"
