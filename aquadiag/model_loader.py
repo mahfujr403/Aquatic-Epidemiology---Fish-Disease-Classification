@@ -64,10 +64,8 @@ def load_tflite_model(path):
             self.output_details = self.interpreter.get_output_details()
             self._in_use = Lock()
 
-        # Provide a convenience predict() that runs inference on the
-        # TFLite interpreter. This implementation DOES NOT perform any
-        # normalization (no /255 scaling) so it matches the preprocessing
-        # used in `prediction_routes.py` (which passes raw floats in 0-255).
+        # Do not divide by 255. The training notebook gave the model raw values
+        # from 0 to 255, and its reported result was measured that way too.
         def predict(self, x):
             x = np.asarray(x)
 
