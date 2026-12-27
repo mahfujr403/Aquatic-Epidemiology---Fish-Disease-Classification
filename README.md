@@ -14,6 +14,8 @@
 
 ## 📌 Overview
 
+**My role:** I trained the classification models for our IEEE ICCIT 2025 paper, as its second author. Later I built this web application around the model as a personal project.
+
 You upload a photo of a fish. The app answers with one of seven classes: six disease groups or healthy.
 
 * Upload fish images (10 MB and 25 megapixels at most)
@@ -62,7 +64,7 @@ https://www.kaggle.com/datasets/subirbiswas19/freshwater-fish-disease-aquacultur
 
 ## 🧠 Model Contribution
 
-* Custom-trained deep learning model
+* Trained by me in TensorFlow and Keras
 * `Feature fusion` of **ResNet50 + EfficientNetV2**
 * `Custom classification head`
 * Converted from `.h5` → `.tflite`
@@ -208,6 +210,7 @@ python -m unittest discover -t . -s tests
 
 ## 📢 Note for Recruiters
 
+* Model trained by the developer of this app, for a published paper
 * Web application with accounts, prediction history and a feedback page
 * Related paper published at IEEE ICCIT 2025
 * Deployed as a public demo on Render
