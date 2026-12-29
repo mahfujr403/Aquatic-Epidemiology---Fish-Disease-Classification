@@ -322,6 +322,12 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/robots.txt")
+def robots():
+    """Search engines may read the home page. Accounts and the admin area are of no use to them."""
+    return "User-agent: *\nDisallow: /admin\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.route("/admin/panel")
 @login_required
 @admin_required
