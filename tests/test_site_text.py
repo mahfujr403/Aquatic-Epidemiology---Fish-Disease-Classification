@@ -31,6 +31,11 @@ class SiteTextTests(unittest.TestCase):
         text = visible_text((FOLDER / "templates/index.html").read_text(encoding="utf-8"))
         self.assertIn("for screening only", text)
 
+    def test_no_page_links_to_the_old_portfolio(self):
+        for page in (FOLDER / "templates").glob("*.html"):
+            with self.subTest(page=page.name):
+                self.assertNotIn("github.io", page.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
